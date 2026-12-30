@@ -1,0 +1,36 @@
+# API
+fastapi
+uvicorn[standard]
+python-multipart
+
+# Validation and configuration
+pydantic>=2,<3
+pydantic-settings
+
+# Database
+sqlalchemy[asyncio]>=2,<3
+asyncpg
+alembic
+pgvector
+
+# HTTP client
+httpx
+
+# Document processing
+pymupdf
+python-docx
+langchain-text-splitters
+
+# Retrieval and reranking
+numpy
+sentence-transformers
+
+# Token management
+tiktoken
+
+# Testing
+pytest
+pytest-asyncio
+
+# Code quality
+ruff
