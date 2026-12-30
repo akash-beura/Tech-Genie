@@ -1,0 +1,17 @@
+
+import logging
+
+from app.core.config import get_settings
+
+
+def configure_logging() -> None:
+    settings = get_settings().app
+
+    logging.basicConfig(
+        level=settings.log_level,
+        format=(
+            "%(asctime)s | %(levelname)-8s | "
+            "%(name)s | %(message)s"
+        ),
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
