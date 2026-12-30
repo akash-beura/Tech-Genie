@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
+from sqlalchemy.engine import URL
 
 from pydantic import (
     BaseModel,
@@ -67,6 +68,16 @@ class OllamaSettings(ConfigModel):
         default=32,
         gt=0,
     )
+    @property
+    def url(self) -> URL:
+        return URL.create(
+            drivername="postgresql+asyncpg",
+            username=self.username,
+            password=self.password.get_secret_value(),
+            host=self.host,
+            port=self.port,
+            database=self.name,
+        )
 
 class IngestionSettings(ConfigModel):
     storage_dir: Path = BASE_DIR / "storage"
