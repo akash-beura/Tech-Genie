@@ -51,6 +51,17 @@ class DatabaseSettings(ConfigModel):
 
     echo: bool = False
 
+    @property
+    def url(self) -> URL:
+        return URL.create(
+            drivername="postgresql+asyncpg",
+            username=self.username,
+            password=self.password.get_secret_value(),
+            host=self.host,
+            port=self.port,
+            database=self.name,
+        )
+
 class OllamaSettings(ConfigModel):
     base_url: HttpUrl = "http://localhost:11434"
     llm_model: str = "qwen2.5:7b"
@@ -68,16 +79,7 @@ class OllamaSettings(ConfigModel):
         default=32,
         gt=0,
     )
-    @property
-    def url(self) -> URL:
-        return URL.create(
-            drivername="postgresql+asyncpg",
-            username=self.username,
-            password=self.password.get_secret_value(),
-            host=self.host,
-            port=self.port,
-            database=self.name,
-        )
+
 
 class IngestionSettings(ConfigModel):
     storage_dir: Path = BASE_DIR / "storage"
