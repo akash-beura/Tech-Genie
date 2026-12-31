@@ -1,4 +1,7 @@
-from pydantic import Field, BaseModel
+from datetime import datetime
+from uuid import UUID
+
+from pydantic import BaseModel, Field
 
 ## 1. File is validated frst
 class ValidatedDocument(BaseModel):
@@ -42,3 +45,16 @@ class EmbeddedChunkData(DocumentChunkData):
 class EmbeddedDocument(ChunkedDocument):
     chunks: list[EmbeddedChunkData] = Field(min_length=1)
     embedding_model: str
+
+
+class PersistedDocument(BaseModel):
+    document_id: UUID
+    title: str
+    filename: str
+    content_type: str
+    checksum: str
+    file_size_bytes: int = Field(gt=0)
+    chunk_count: int = Field(gt=0)
+    page_count: int | None = Field(default=None, ge=1)
+    embedding_model: str
+    created_at: datetime
