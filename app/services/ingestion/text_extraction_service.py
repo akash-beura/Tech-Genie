@@ -18,7 +18,7 @@ class TextExtractionService:
         return await run_in_threadpool(self._extract, document)
 
     def _extract(self, document: ValidatedDocument) -> ExtractedDocument:
-        match document.extension:
+        match document.metadata.extension:
             case ".pdf":
                 extracted = self._extract_pdf(document)
             case ".docx":
@@ -27,16 +27,16 @@ class TextExtractionService:
                 extracted = self._extract_txt(document)
             case _:
                 raise InvalidDocumentError("Unsupported document format")
+
         if not any(block.text.strip() for block in extracted.blocks):
             raise InvalidDocumentError("Document contains no extractable text")
 
         logger.info(
             "Extracted %d text blocks from %s",
             len(extracted.blocks),
-            document.filename,
+            document.metadata.filename,
         )
         return extracted
-
 
     def _extract_pdf(self, document: ValidatedDocument) -> ExtractedDocument:
         blocks: list[TextBlock] = []
@@ -47,21 +47,21 @@ class TextExtractionService:
                     filetype="pdf",
                 ) as pdf:
                     if pdf.needs_pass:
-                        raise InvalidDocumentError("Password-protected PDFs are not supported")
+                        raise InvalidDocumentError(
+                            "Password-protected PDFs are not supported"
+                        )
                     page_count = pdf.page_count
                     for page_number, page in enumerate(pdf, start=1):
                         text = page.get_text("text", sort=True)
                         if text.strip():
-                            blocks.append(
-                                TextBlock(text=text, page_number=page_number)
-                            )
+                            blocks.append(TextBlock(text=text, page_number=page_number))
         except InvalidDocumentError:
             raise
         except Exception as exc:
             raise InvalidDocumentError("Failed to extract text from PDF") from exc
 
         return ExtractedDocument(
-            filename=document.filename,
+            metadata=document.metadata,
             blocks=blocks,
             page_count=page_count or None,
         )
@@ -79,7 +79,7 @@ class TextExtractionService:
             raise InvalidDocumentError("Failed to extract text from DOCX") from exc
 
         return ExtractedDocument(
-            filename=document.filename,
+            metadata=document.metadata,
             blocks=[TextBlock(text=text)],
         )
 
@@ -90,6 +90,6 @@ class TextExtractionService:
             raise InvalidDocumentError("Failed to decode text document") from exc
 
         return ExtractedDocument(
-            filename=document.filename,
+            metadata=document.metadata,
             blocks=[TextBlock(text=text)],
         )

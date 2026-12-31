@@ -21,17 +21,19 @@ class TextCleaningService:
             )
 
         if not cleaned_blocks:
-            raise InvalidDocumentError("Document contains no usable text after cleaning")
+            raise InvalidDocumentError(
+                "Document contains no usable text after cleaning"
+            )
 
         logger.info(
             "Cleaned %d text blocks into %d blocks for %s",
             len(document.blocks),
             len(cleaned_blocks),
-            document.filename,
+            document.metadata.filename,
         )
 
         return CleanedDocument(
-            filename=document.filename,
+            metadata=document.metadata,
             blocks=cleaned_blocks,
             page_count=document.page_count,
         )

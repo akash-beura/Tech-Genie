@@ -4,12 +4,23 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import DuplicateDocumentError, InvalidDocumentError
+from app.core.exceptions import (
+    DuplicateDocumentError,
+    InvalidDocumentError,
+)
 from app.models.document import Document
 from app.models.document_chunk import DocumentChunk
-from app.repositories.document_repository import DocumentRepository
-from app.repositories.document_chunk_repository import DocumentChunkRepository
-from app.schemas.document import ValidatedDocument, EmbeddedDocument, PersistedDocument
+from app.repositories.document_repository import (
+    DocumentRepository,
+)
+from app.repositories.document_chunk_repository import (
+    DocumentChunkRepository,
+)
+from app.schemas.document import (
+    DocumentMetadata,
+    EmbeddedDocument,
+    PersistedDocument,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -25,14 +36,12 @@ class DocumentPersistenceService:
 
     async def persist(
         self,
-        validated_document: ValidatedDocument,
         embedded_document: EmbeddedDocument,
     ) -> PersistedDocument:
-        if validated_document.filename != embedded_document.filename:
-            raise InvalidDocumentError("Document filename mismatch")
 
         async with self.session.begin():
-            document = self._build_document(validated_document)
+            document = self._build_document(embedded_document.metadata)
+
             persisted_document = await self.document_repository.create(document)
 
             if persisted_document is None:
@@ -66,8 +75,12 @@ class DocumentPersistenceService:
 
         return result
 
-    def _build_document(self, validated_document: ValidatedDocument) -> Document:
-        filename = validated_document.filename
+    def _build_document(
+        self,
+        metadata: DocumentMetadata,
+    ) -> Document:
+
+        filename = metadata.filename
 
         if len(filename) > 255:
             raise InvalidDocumentError("Filename exceeds 255 characters")
@@ -75,9 +88,9 @@ class DocumentPersistenceService:
         return Document(
             title=Path(filename).stem or filename,
             filename=filename,
-            content_type=validated_document.content_type,
-            content_hash=validated_document.checksum,
-            file_size_bytes=validated_document.size_bytes,
+            content_type=metadata.content_type,
+            content_hash=metadata.checksum,
+            file_size_bytes=metadata.size_bytes,
         )
 
     def _build_chunks(
@@ -85,6 +98,7 @@ class DocumentPersistenceService:
         document_id: UUID,
         embedded_document: EmbeddedDocument,
     ) -> list[DocumentChunk]:
+
         return [
             DocumentChunk(
                 document_id=document_id,

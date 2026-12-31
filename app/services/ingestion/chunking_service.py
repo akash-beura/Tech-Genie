@@ -46,11 +46,11 @@ class ChunkingService:
             "Generated %d chunks from %d text blocks for %s",
             len(chunks),
             len(document.blocks),
-            document.filename,
+            document.metadata.filename,
         )
 
         return ChunkedDocument(
-            filename=document.filename,
+            metadata=document.metadata,
             chunks=chunks,
             page_count=document.page_count,
         )
