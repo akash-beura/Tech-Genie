@@ -34,3 +34,11 @@ class ChunkedDocument(BaseModel):
     filename: str
     chunks: list[DocumentChunkData] = Field(min_length=1)
     page_count: int | None = Field(default=None, ge=1)
+
+#5. After embedding we need a DTO from embedding service
+class EmbeddedChunkData(DocumentChunkData):
+    embedding: list[float] = Field(min_length=1)
+
+class EmbeddedDocument(ChunkedDocument):
+    chunks: list[EmbeddedChunkData] = Field(min_length=1)
+    embedding_model: str

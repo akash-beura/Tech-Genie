@@ -34,3 +34,6 @@ pytest-asyncio
 
 # Code quality
 ruff
+
+#LLM
+ollama
