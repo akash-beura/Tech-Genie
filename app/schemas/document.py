@@ -1,5 +1,6 @@
 from pydantic import Field, BaseModel
 
+## 1. File is validated frst
 class ValidatedDocument(BaseModel):
     filename: str
     extension: str
@@ -8,7 +9,7 @@ class ValidatedDocument(BaseModel):
     checksum: str
     content: bytes = Field(repr=False, exclude=True)
 
-
+#2. We do text extractn and out put is extractd document..
 class TextBlock(BaseModel):
     text: str
     page_number: int | None = Field(default=None, ge=1)
@@ -17,3 +18,9 @@ class ExtractedDocument(BaseModel):
     filename: str
     blocks: list[TextBlock]
     page_count: int | None = Field(default=None, ge=1)
+
+
+#3. 3RD DTO is for text cleaniing.
+
+class CleanedDocument(ExtractedDocument):
+    pass
