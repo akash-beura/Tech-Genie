@@ -2,6 +2,8 @@ import hashlib
 from io import BytesIO
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
+from uuid import uuid4
+from starlette.concurrency import run_in_threadpool
 
 from fastapi import UploadFile
 
@@ -43,8 +45,6 @@ class FileService:
 
     async def validate(self, file: UploadFile) -> ValidatedDocument:
         filename = Path(file.filename or "").name
-        filename = Path(file.filename or "").name
-
         if len(filename) > 255:
             raise InvalidDocumentError("Filename exceeds 255 characters")
 
