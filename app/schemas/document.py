@@ -27,7 +27,7 @@ class CleanedDocument(ExtractedDocument):
 #4. We need to make chunks next
 class DocumentChunkData(BaseModel):
     chunk_index: int = Field(ge=0)
-    page_number: int = None | Field(default=None, ge=1)
+    page_number: int | None = Field(default=None, ge=1)
     content: str = Field(min_length=1)
 
 class ChunkedDocument(BaseModel):
