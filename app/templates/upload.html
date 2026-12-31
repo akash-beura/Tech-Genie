@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101511">
+  <title>Upload a document · Tech Genie</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #101511;
+      --surface: #182019;
+      --line: #303c31;
+      --text: #f1f5e9;
+      --muted: #a9b7a9;
+      --accent: #d2f478;
+      --error: #ffb6a7;
+      font-family: system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--background); color: var(--text); }
+    header { border-bottom: 1px solid var(--line); }
+    .shell { width: min(1100px, calc(100% - 48px)); margin-inline: auto; }
+    .topbar { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; }
+    .mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: #17200d; }
+    a { color: var(--muted); text-underline-offset: 4px; }
+    main { padding-block: clamp(42px, 8vw, 96px); }
+    h1 { margin: 0 0 14px; font-size: clamp(2.6rem, 7vw, 5rem); line-height: 1; letter-spacing: -.07em; }
+    p { line-height: 1.6; }
+    .intro { margin: 0 0 38px; color: var(--muted); max-width: 55ch; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .panel { padding: clamp(18px, 3vw, 30px); background: var(--surface); border: 1px solid var(--line); border-radius: 20px; }
+    .drop {
+      min-height: 240px;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 10px;
+      padding: 24px;
+      text-align: center;
+      border: 1px dashed #657259;
+      border-radius: 13px;
+      background: radial-gradient(ellipse at top, #273323, #141c15 75%);
+      cursor: pointer;
+    }
+    .drop:hover, .drop.dragging, .drop:focus-within { border-color: var(--accent); }
+    .drop strong { font-size: 1.2rem; }
+    .drop small, .muted { color: var(--muted); }
+    .drop-icon { width: 60px; height: 60px; display: grid; place-items: center; margin-bottom: 4px; color: var(--accent); background: #303e23; border-radius: 15px; font-size: 2rem; }
+    .browse { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .file { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; }
+    .file span { overflow-wrap: anywhere; }
+    .actions { display: flex; justify-content: flex-end; margin-top: 18px; }
+    button { font: inherit; cursor: pointer; }
+    .submit { padding: 12px 18px; border: 0; border-radius: 10px; color: #1a250e; background: var(--accent); font-weight: 750; }
+    .submit:hover:enabled { background: #e3ffa1; }
+    .submit:disabled { opacity: .58; cursor: default; }
+    .remove { color: var(--muted); background: none; border: 0; padding: 6px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .status { margin: 12px 0 0; overflow-wrap: anywhere; }
+    .status:empty { display: none; }
+    .status.error { color: var(--error); }
+    .status.success { color: var(--accent); }
+    h2 { margin: 0 0 20px; font-size: 1.15rem; }
+    ol { list-style: none; margin: 0; padding: 0; }
+    li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; padding: 13px 0; }
+    li + li { border-top: 1px solid var(--line); }
+    li p { color: var(--muted); font-size: .9rem; margin: 4px 0 0; }
+    .step-icon { color: var(--accent); }
+    [hidden] { display: none; }
+    @media (max-width: 720px) {
+      .shell { width: calc(100% - 32px); }
+      .layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="shell topbar">
+      <div class="brand"><span class="mark" aria-hidden="true">✦</span> Tech Genie</div>
+      <a href="/docs">API docs ↗</a>
+    </div>
+  </header>
+  <main class="shell">
+    <h1>Upload a document</h1>
+    <p class="intro">Add a document to your knowledge base so it can be found by semantic search.</p>
+    <div class="layout">
+      <form class="panel" id="upload-form" action="$upload_action" method="post" enctype="multipart/form-data" data-max-mb="$max_mb">
+        <label class="drop" id="drop-zone" for="file">
+          <span class="drop-icon" aria-hidden="true">↑</span>
+          <strong>Drag and drop your document</strong>
+          <span class="browse">Browse files</span>
+          <small id="file-rules">$formats · Up to $max_mb MB per file</small>
+          <input class="sr-only" id="file" name="file" type="file" accept="$extensions" aria-label="Browse files" aria-describedby="file-rules">
+        </label>
+        <div class="file" id="selection" hidden>
+          <span id="filename"></span>
+          <button class="remove" id="remove" type="button">Remove</button>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <div class="actions"><button class="submit" id="submit" type="submit" disabled>Upload document</button></div>
+        <noscript><p>Enable JavaScript to upload documents from this page.</p></noscript>
+      </form>
+      <aside class="panel" aria-labelledby="pipeline">
+        <h2 id="pipeline">What happens after upload</h2>
+        <ol>
+          <li><span class="step-icon" aria-hidden="true">◇</span><div><strong>Validate</strong><p>Check the file format, size, and duplicates.</p></div></li>
+          <li><span class="step-icon" aria-hidden="true">≡</span><div><strong>Extract and chunk</strong><p>Clean the text and split it into searchable passages.</p></div></li>
+          <li><span class="step-icon" aria-hidden="true">✦</span><div><strong>Embed and store</strong><p>Generate embeddings and save the document to the knowledge base.</p></div></li>
+        </ol>
+      </aside>
+    </div>
+  </main>
+  <script>
+    const form = document.querySelector("#upload-form");
+    const input = document.querySelector("#file");
+    const dropZone = document.querySelector("#drop-zone");
+    const selection = document.querySelector("#selection");
+    const filename = document.querySelector("#filename");
+    const remove = document.querySelector("#remove");
+    const submit = document.querySelector("#submit");
+    const status = document.querySelector("#status");
+    const extensions = input.accept.split(",").filter(Boolean);
+    const maxMb = Number(form.dataset.maxMb);
+    let selectedFile = null;
+    let busy = false;
+
+    function showStatus(message, kind = "") {
+      status.textContent = message;
+      status.className = ["status", kind].filter(Boolean).join(" ");
+    }
+
+    function renderSelection() {
+      selection.hidden = !selectedFile;
+      filename.textContent = selectedFile ? selectedFile.name : "";
+      submit.disabled = busy || !selectedFile;
+    }
+
+    function selectFile(file) {
+      selectedFile = null;
+      const extension = file ? file.name.slice(file.name.lastIndexOf(".")).toLowerCase() : "";
+      if (!file) {
+        showStatus("");
+      } else if (!extensions.includes(extension)) {
+        showStatus("Choose a supported document format.", "error");
+      } else if (file.size === 0) {
+        showStatus("This file is empty. Choose a different document.", "error");
+      } else if (file.size > maxMb * 1024 * 1024) {
+        showStatus("Choose a document within the size limit shown above.", "error");
+      } else {
+        selectedFile = file;
+        showStatus("");
+      }
+      renderSelection();
+    }
+
+    input.addEventListener("change", () => {
+      selectFile(input.files[0]);
+      input.value = "";
+    });
+    remove.addEventListener("click", () => {
+      selectFile(null);
+      input.focus();
+    });
+    dropZone.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = busy ? "none" : "copy";
+      if (!busy) dropZone.classList.add("dragging");
+    });
+    dropZone.addEventListener("dragleave", (event) => {
+      if (!dropZone.contains(event.relatedTarget)) dropZone.classList.remove("dragging");
+    });
+    dropZone.addEventListener("drop", (event) => {
+      event.preventDefault();
+      dropZone.classList.remove("dragging");
+      if (busy) return;
+      if (event.dataTransfer.files.length > 1) {
+        showStatus("Upload one document at a time.", "error");
+        return;
+      }
+      const file = event.dataTransfer.files[0];
+      if (file) selectFile(file);
+    });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!selectedFile || busy) return;
+      const body = new FormData();
+      body.append("file", selectedFile);
+      busy = true;
+      input.disabled = true;
+      remove.disabled = true;
+      submit.textContent = "Processing…";
+      renderSelection();
+      showStatus("Uploading and processing your document…");
+
+      try {
+        const response = await fetch(form.action, { method: "POST", body });
+        const result = await response.json().catch(() => null);
+        if (!response.ok) {
+          const fallback = "Upload failed (" + response.status + "). Please try again.";
+          showStatus(typeof result?.message === "string" ? result.message : fallback, "error");
+          return;
+        }
+        if (!result?.document_id) {
+          showStatus("The server returned an unexpected upload response.", "error");
+          return;
+        }
+        showStatus("Added " + result.filename + " · " + result.chunk_count + " searchable " +
+          (result.chunk_count === 1 ? "passage" : "passages") + ".", "success");
+        selectedFile = null;
+      } catch {
+        showStatus("Could not reach the server. Check your connection and try again.", "error");
+      } finally {
+        busy = false;
+        input.disabled = false;
+        remove.disabled = false;
+        submit.textContent = "Upload document";
+        renderSelection();
+      }
+    });
+  </script>
+</body>
+</html>

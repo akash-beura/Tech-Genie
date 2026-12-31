@@ -3,19 +3,18 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from ollama import AsyncClient
 from sqlalchemy import text
 
-from app.api.routers import document_router, rag_router
+from app.api.routers import document_router, rag_router, upload_router
 from app.core.config import get_settings
 from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import configure_logging
 from app.db.session import engine
-from app.schemas.health import HealthResponse
-from ollama import AsyncClient
-
 from app.providers.ollama_embedding_provider import (
     OllamaEmbeddingProvider,
 )
+from app.schemas.health import HealthResponse
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
@@ -59,6 +58,7 @@ app = FastAPI(
 register_exception_handlers(app)
 app.include_router(document_router.router)
 app.include_router(rag_router.router)
+app.include_router(upload_router.router)
 
 
 @app.get(
