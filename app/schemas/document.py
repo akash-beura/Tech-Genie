@@ -21,6 +21,16 @@ class ExtractedDocument(BaseModel):
 
 
 #3. 3RD DTO is for text cleaniing.
-
 class CleanedDocument(ExtractedDocument):
     pass
+
+#4. We need to make chunks next
+class DocumentChunkData(BaseModel):
+    chunk_index: int = Field(ge=0)
+    page_number: int = None | Field(default=None, ge=1)
+    content: str = Field(min_length=1)
+
+class ChunkedDocument(BaseModel):
+    filename: str
+    chunks: list[DocumentChunkData] = Field(min_length=1)
+    page_count: int | None = Field(default=None, ge=1)
