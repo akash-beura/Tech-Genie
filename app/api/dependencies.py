@@ -8,6 +8,10 @@ from app.db.session import AsyncSessionFactory
 from app.providers.ollama_embedding_provider import OllamaEmbeddingProvider
 from app.providers.reranking_provider import RerankerProvider
 from app.repositories.document_chunk_repository import DocumentChunkRepository
+from app.services.context.context_builder_service import ContextBuilderService
+from app.services.context.context_formatting_service import ContextFormattingService
+from app.services.context.deduplication_service import DeduplicationService
+from app.services.context.token_budget_service import TokenBudgetService
 from app.services.ingestion.ingestion_service import DocumentIngestionService
 from app.services.retrieval.hybrid_search_service import HybridSearchService
 from app.services.retrieval.keyword_search_service import KeywordSearchService
@@ -22,16 +26,14 @@ async def get_db_session() -> AsyncIterator[AsyncSession]:
         yield session
 
 
-DbSession = Annotated[AsyncSession,
-                       Depends(get_db_session)]
+DbSession = Annotated[AsyncSession, Depends(get_db_session)]
 
 
 def get_embedding_provider(request: Request) -> OllamaEmbeddingProvider:
     return request.app.state.embedding_provider
 
 
-EmbeddingProvider = Annotated[OllamaEmbeddingProvider,
-                               Depends(get_embedding_provider)]
+EmbeddingProvider = Annotated[OllamaEmbeddingProvider, Depends(get_embedding_provider)]
 
 
 def get_ingestion_service(
@@ -43,8 +45,7 @@ def get_ingestion_service(
     )
 
 
-IngestionService = Annotated[DocumentIngestionService,
-                              Depends(get_ingestion_service)]
+IngestionService = Annotated[DocumentIngestionService, Depends(get_ingestion_service)]
 
 
 def get_reranker_provider(request: Request) -> RerankerProvider | None:
@@ -71,3 +72,20 @@ def get_retrieval_service(
 
 
 RetrievalServiceDep = Annotated[RetrievalService, Depends(get_retrieval_service)]
+
+
+def get_context_builder_service(session: DbSession) -> ContextBuilderService:
+    repository = DocumentChunkRepository(session)
+
+    token_budget_service = TokenBudgetService()
+
+    return ContextBuilderService(
+        deduplication_service=DeduplicationService(repository),
+        token_budget_service=token_budget_service,
+        context_formatting_service=ContextFormattingService(token_budget_service),
+    )
+
+
+ContextBuilderServiceDep = Annotated[
+    ContextBuilderService, Depends(get_context_builder_service)
+]
