@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.document_chunk import DocumentChunk
@@ -14,10 +14,43 @@ class DocumentChunkRepository:
         self.session.add_all(chunks)
         await self.session.flush()
 
+    async def keyword_search(self,
+                             query: str,
+                             top_k: int,
+                             document_ids: list[UUID] | None = None) -> list[RetrievedChunk]:
+        ts_query = func.plainto_tsquery("english", query)
+        keyword_score = func.ts_rank_cd(DocumentChunk.search_vector, ts_query)
+        stmt = select(
+            DocumentChunk.id.label("chunk_id"),
+            DocumentChunk.document_id,
+            DocumentChunk.chunk_index,
+            DocumentChunk.page_number,
+            DocumentChunk.content,
+            keyword_score,
+        ).where(
+            DocumentChunk.search_vector.op("@@")(ts_query)
+        )
+
+        if document_ids is not None:
+            stmt = stmt.where(
+                DocumentChunk.document_id.in_(document_ids)
+            )
+        stmt = stmt.order_by(
+            keyword_score.desc(),
+            DocumentChunk.id.asc(),
+        ).limit(top_k)
+        result = await self.session.execute(stmt)
+
+        return [
+            RetrievedChunk.model_validate(row)
+            for row in result.mappings().all()
+        ]
+
+
     async def vector_search(self,
                              embedding: list[float],
                              top_k: int,
-                               document_ids: list[UUID] | None = None) -> list[RetrievedChunk]:
+                             document_ids: list[UUID] | None = None) -> list[RetrievedChunk]:
         distance = DocumentChunk.embedding.cosine_distance(
             embedding
         )
