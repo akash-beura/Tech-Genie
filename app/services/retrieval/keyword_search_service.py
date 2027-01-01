@@ -18,7 +18,7 @@ class KeywordSearchService:
         self.settings = get_settings().retrieval
 
     async def search(self, request: RetrievalRequest) -> list[RetrievedChunk]:
-        chunks = self.repository.keyword_search(
+        chunks = await self.repository.keyword_search(
             query=request.query,
             top_k = self.settings.sparse_top_k,
             document_ids=request.document_ids

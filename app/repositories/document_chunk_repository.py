@@ -19,7 +19,8 @@ class DocumentChunkRepository:
                              top_k: int,
                              document_ids: list[UUID] | None = None) -> list[RetrievedChunk]:
         ts_query = func.plainto_tsquery("english", query)
-        keyword_score = func.ts_rank_cd(DocumentChunk.search_vector, ts_query)
+        keyword_score = func.ts_rank_cd(DocumentChunk.search_vector,
+                                         ts_query).label("keyword_score")
         stmt = select(
             DocumentChunk.id.label("chunk_id"),
             DocumentChunk.document_id,
