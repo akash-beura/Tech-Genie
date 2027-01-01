@@ -15,6 +15,23 @@ class DocumentChunkRepository:
         self.session.add_all(chunks)
         await self.session.flush()
 
+    async def get_embeddings_by_chunk_ids(self,
+                                          chunk_ids: list[UUID]) -> dict[UUID, list[float]]:
+        if not chunk_ids:
+            return {}
+        
+        stmt = select(
+            DocumentChunk.id,
+            DocumentChunk.embedding
+        ).where(
+            DocumentChunk.id.in_(chunk_ids)
+        )
+        result = await self.session.execute(stmt)
+        return {
+            chunk_id: embedding.tolist()
+            for chunk_id, embedding in result.all()
+        }
+
     async def keyword_search(
         self, query: str, top_k: int, document_ids: list[UUID] | None = None
     ) -> list[RetrievedChunk]:
