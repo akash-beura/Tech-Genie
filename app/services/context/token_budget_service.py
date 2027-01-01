@@ -20,7 +20,7 @@ class TokenBudgetService:
         used_tokens = 0
         for chunk in chunks:
             chunk_tokens = self._estimate_chunk_tokens(chunk)
-            if not self._fits_budgen(used_tokens, chunk_tokens):
+            if not self._fits_budget(used_tokens, chunk_tokens):
                 continue
             selected_chunks.append(chunk)
             used_tokens += chunk_tokens
