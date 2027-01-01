@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101511">
+  <title>Search documents · Tech Genie</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #101511;
+      --surface: #182019;
+      --border: #354337;
+      --text: #f1f5e9;
+      --muted: #adbbaa;
+      --accent: #d2f478;
+      font-family: system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 50% 0%, #243622 0, transparent 660px), var(--background);
+      color: var(--text);
+    }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    a { color: inherit; }
+    header { border-bottom: 1px solid var(--border); background: #101511b8; }
+    .bar {
+      width: min(1120px, calc(100% - 40px));
+      min-height: 72px;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; }
+    .mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; color: #1b260e; background: var(--accent); }
+    .upload { text-decoration: none; border: 1px solid var(--border); border-radius: 9px; padding: 8px 12px; font-size: .875rem; }
+    .upload:hover { border-color: var(--accent); }
+    main { width: min(780px, calc(100% - 36px)); margin: auto; padding: clamp(48px, 9vw, 112px) 0 76px; }
+    .intro { text-align: center; margin-bottom: 32px; }
+    h1 { margin: 0; font-size: clamp(2.8rem, 8vw, 5rem); line-height: 1; letter-spacing: -.07em; }
+    h1 span { color: var(--accent); }
+    .intro p { color: var(--muted); margin: 16px auto 0; max-width: 42ch; line-height: 1.55; }
+    .composer, .result {
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: var(--surface);
+      box-shadow: 0 18px 60px #080d0852;
+      padding: clamp(16px, 3vw, 26px);
+    }
+    .composer:focus-within { border-color: #697c53; }
+    label { display: block; color: var(--muted); font-size: .875rem; font-weight: 650; margin-bottom: 10px; }
+    textarea {
+      width: 100%;
+      min-height: 86px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 1.125rem;
+      line-height: 1.55;
+      resize: vertical;
+    }
+    textarea:focus { outline: none; }
+    textarea::placeholder { color: #97a594; }
+    .actions { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .hint { color: var(--muted); font-size: .8rem; }
+    button { font: inherit; cursor: pointer; }
+    .ask { background: var(--accent); color: #1b260e; border: 0; border-radius: 10px; padding: 11px 16px; font-weight: 750; white-space: nowrap; }
+    .ask:hover:enabled { background: #e2ffa4; }
+    button:disabled { cursor: default; opacity: .6; }
+    .examples { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
+    .example { border: 1px solid var(--border); border-radius: 100px; color: var(--muted); background: #141c15; padding: 7px 12px; font-size: .82rem; }
+    .example:hover:enabled { border-color: var(--accent); color: var(--text); }
+    #status { margin: 20px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+    #status:empty { margin: 0; }
+    #status.error { color: #ffbbab; }
+    .result { margin-top: 24px; }
+    h2 { margin: 0; font-size: 1.3rem; }
+    #answer-text { line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; margin: 13px 0 0; }
+    #citations { border-top: 1px solid var(--border); margin-top: 22px; padding-top: 19px; }
+    #citations h3 { margin: 0 0 12px; font-size: 1rem; }
+    #source-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+    #source-list li { padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; overflow-wrap: anywhere; }
+    #source-list strong { color: var(--accent); margin-right: 10px; }
+    #source-list small { display: block; margin-top: 4px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <div class="brand"><span class="mark" aria-hidden="true">✦</span> Tech Genie</div>
+      <a class="upload" href="$upload_url">Upload documents <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Ask your <span>documents.</span></h1>
+      <p>Search your knowledge base and get answers with references to the passages they came from.</p>
+    </div>
+    <form class="composer" id="search-form" action="$answer_action" method="post">
+      <label for="query">Your question</label>
+      <textarea id="query" name="query" placeholder="What would you like to find out?" required></textarea>
+      <div class="actions">
+        <span class="hint">Ctrl or ⌘ + Enter to ask</span>
+        <button class="ask" id="ask" type="submit">Ask Tech Genie <span aria-hidden="true">↗</span></button>
+      </div>
+    </form>
+    <div class="examples" aria-label="Example questions">
+      <button class="example" type="button" data-query="Can you summarize the main points across my documents?">Summarize the main points</button>
+      <button class="example" type="button" data-query="What action items are mentioned in my documents?">Find action items</button>
+      <button class="example" type="button" data-query="What are the key terms mentioned in my documents, and what do they mean?">Explain key terms</button>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section class="result" id="result" aria-labelledby="answer-title" hidden>
+      <h2 id="answer-title" tabindex="-1">Answer</h2>
+      <p id="answer-text"></p>
+      <section id="citations" aria-labelledby="source-title" hidden>
+        <h3 id="source-title">Sources</h3>
+        <ul id="source-list"></ul>
+      </section>
+    </section>
+    <noscript><p>Enable JavaScript to search your documents.</p></noscript>
+  </main>
+  <script>
+    const form = document.querySelector("#search-form");
+    const input = document.querySelector("#query");
+    const ask = document.querySelector("#ask");
+    const examples = document.querySelectorAll(".example");
+    const status = document.querySelector("#status");
+    const resultPanel = document.querySelector("#result");
+    const answerTitle = document.querySelector("#answer-title");
+    const answerText = document.querySelector("#answer-text");
+    const citations = document.querySelector("#citations");
+    const sourceList = document.querySelector("#source-list");
+
+    function renderSource(source) {
+      const item = document.createElement("li");
+      const identifier = document.createElement("strong");
+      identifier.textContent = source.source_id;
+      const location = source.page_number == null
+        ? "Chunk " + source.chunk_index
+        : "Page " + source.page_number + " · Chunk " + source.chunk_index;
+      const documentId = document.createElement("small");
+      documentId.textContent = "Document " + source.document_id;
+      item.append(identifier, location, documentId);
+      return item;
+    }
+
+    examples.forEach((button) => button.addEventListener("click", () => {
+      input.value = button.dataset.query;
+      input.focus();
+    }));
+
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (ask.disabled) return;
+      const query = input.value.trim();
+      if (!query) {
+        status.className = "error";
+        status.textContent = "Enter a question to search.";
+        input.focus();
+        return;
+      }
+
+      ask.disabled = true;
+      input.readOnly = true;
+      examples.forEach((button) => { button.disabled = true; });
+      resultPanel.hidden = true;
+      status.className = "";
+      status.textContent = "Searching your documents and preparing an answer…";
+
+      try {
+        const response = await fetch(form.action, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query }),
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          status.className = "error";
+          status.textContent = typeof data?.message === "string"
+            ? data.message
+            : "Search failed (" + response.status + "). Please try again.";
+          return;
+        }
+        if (typeof data?.answer !== "string" || !Array.isArray(data.sources)) {
+          status.className = "error";
+          status.textContent = "The server returned an unexpected answer.";
+          return;
+        }
+        answerText.textContent = data.answer;
+        sourceList.replaceChildren(...data.sources.map(renderSource));
+        citations.hidden = data.sources.length === 0;
+        status.textContent = "";
+        resultPanel.hidden = false;
+        answerTitle.focus();
+      } catch {
+        status.className = "error";
+        status.textContent = "Could not reach the server. Check your connection and try again.";
+      } finally {
+        ask.disabled = false;
+        input.readOnly = false;
+        examples.forEach((button) => { button.disabled = false; });
+      }
+    });
+  </script>
+</body>
+</html>
