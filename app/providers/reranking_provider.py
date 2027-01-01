@@ -32,6 +32,7 @@ class RerankerProvider:
                 scores = [float(score) for score in predictions]
         except Exception as exc:
             raise ProviderError("Cross encoder failed..") from exc
+        self._validate_scores(pairs, scores)
         return scores
         
     def _validate_scores(self, pairs: list[tuple[str, str]], scores: list[float]) -> None:
