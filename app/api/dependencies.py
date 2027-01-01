@@ -19,7 +19,7 @@ from app.services.retrieval.query_embedding_service import QueryEmbeddingService
 from app.services.retrieval.reranking_service import RerankingService
 from app.services.retrieval.retrieval_service import RetrievalService
 from app.services.retrieval.vector_search_service import VectorSearchService
-
+from app.providers.ollama_llm_provider import OllamaLLMProvider
 
 async def get_db_session() -> AsyncIterator[AsyncSession]:
     async with AsyncSessionFactory() as session:
@@ -88,4 +88,13 @@ def get_context_builder_service(session: DbSession) -> ContextBuilderService:
 
 ContextBuilderServiceDep = Annotated[
     ContextBuilderService, Depends(get_context_builder_service)
+]
+
+def get_llm_provider(request: Request) -> OllamaLLMProvider:
+    return request.app.state.llm_provider
+
+
+LLMProvider = Annotated[
+    OllamaLLMProvider,
+    Depends(get_llm_provider),
 ]
