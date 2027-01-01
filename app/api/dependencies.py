@@ -21,6 +21,7 @@ from app.services.retrieval.retrieval_service import RetrievalService
 from app.services.retrieval.vector_search_service import VectorSearchService
 from app.providers.ollama_llm_provider import OllamaLLMProvider
 from app.services.rag.answer_generation_service import AnswerGenerationService
+from app.services.rag.rag_service import RagService
 
 async def get_db_session() -> AsyncIterator[AsyncSession]:
     async with AsyncSessionFactory() as session:
@@ -109,4 +110,21 @@ def get_answer_generation_service(
 AnswerGenerationServiceDep = Annotated[
     AnswerGenerationService,
     Depends(get_answer_generation_service),
+]
+
+def get_rag_service(
+    retrieval_service: RetrievalServiceDep,
+    context_builder_service: ContextBuilderServiceDep,
+    answer_generation_service: AnswerGenerationServiceDep,
+) -> RagService:
+
+    return RagService(
+        retrieval_service=retrieval_service,
+        context_builder_service=context_builder_service,
+        answer_generation_service=answer_generation_service,
+    )
+
+RagServiceDep = Annotated[
+    RagService,
+    Depends(get_rag_service),
 ]

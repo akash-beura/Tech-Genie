@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class RetrievalRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
-    query: str = Field(min_length=1)
+    query: str = Field(min_length=1, max_length=2000)
     document_ids: list[UUID] | None = None
 
 class EmbeddedQuery(RetrievalRequest):
