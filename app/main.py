@@ -20,6 +20,7 @@ from app.providers.ollama_embedding_provider import (
     OllamaEmbeddingProvider,
 )
 from app.schemas.health import HealthResponse
+from app.providers.ollama_llm_provider import OllamaLLMProvider
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
@@ -58,6 +59,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ) as ollama_client:
             app.state.embedding_provider = (
                 OllamaEmbeddingProvider(ollama_client)
+            )
+            app.state.llm_provider = (
+                OllamaLLMProvider(ollama_client)
             )
             logger.info("Application startup completed")
             yield
