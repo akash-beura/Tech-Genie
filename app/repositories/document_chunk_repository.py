@@ -36,7 +36,8 @@ class DocumentChunkRepository:
         
         stmt = stmt.order_by(distance.asc()).limit(top_k)
         result = await self.session.execute(stmt)
-        return [RetrievedChunk.model_validate(row) for row in result.mappings.all()]
+        return [RetrievedChunk.model_validate(row) 
+                for row in result.mappings().all()]
 
 """
 The above code runs in pg as
