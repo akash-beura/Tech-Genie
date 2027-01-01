@@ -1,11 +1,16 @@
 import logging
+import asyncio
+
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from ollama import AsyncClient
 from sqlalchemy import text
-
+from sentence_transformers import CrossEncoder
+from app.providers.reranking_provider import (
+    RerankerProvider,
+)
 from app.api.routers import document_router, rag_router, upload_router
 from app.core.config import get_settings
 from app.core.exception_handlers import register_exception_handlers
@@ -33,6 +38,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         async with engine.connect() as connection:
             await connection.execute(text("SELECT 1"))
         logger.info("Database connection established")
+        app.state.reranker_provider = None
+        if settings.retrieval.reranking_enabled:
+            logger.info(
+                "Loading reranker model: %s",
+                settings.retrieval.reranker_model,
+            )
+            reranker_model = await asyncio.to_thread(
+                CrossEncoder,
+                settings.retrieval.reranker_model,
+            )
+            app.state.reranker_provider = (
+                RerankerProvider(reranker_model)
+            )
+            logger.info("Reranker model loaded")
         async with AsyncClient(
             host=str(settings.ollama.base_url),
             timeout=settings.ollama.timeout_seconds,
@@ -42,8 +61,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             )
             logger.info("Application startup completed")
             yield
-
     finally:
+        app.state.reranker_provider = None
         await engine.dispose()
         logger.info("Application shutdown completed")
 
