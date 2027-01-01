@@ -20,6 +20,7 @@ from app.services.retrieval.reranking_service import RerankingService
 from app.services.retrieval.retrieval_service import RetrievalService
 from app.services.retrieval.vector_search_service import VectorSearchService
 from app.providers.ollama_llm_provider import OllamaLLMProvider
+from app.services.rag.answer_generation_service import AnswerGenerationService
 
 async def get_db_session() -> AsyncIterator[AsyncSession]:
     async with AsyncSessionFactory() as session:
@@ -97,4 +98,15 @@ def get_llm_provider(request: Request) -> OllamaLLMProvider:
 LLMProvider = Annotated[
     OllamaLLMProvider,
     Depends(get_llm_provider),
+]
+
+def get_answer_generation_service(
+    llm_provider: LLMProvider,
+) -> AnswerGenerationService:
+    return AnswerGenerationService(llm_provider)
+
+
+AnswerGenerationServiceDep = Annotated[
+    AnswerGenerationService,
+    Depends(get_answer_generation_service),
 ]
